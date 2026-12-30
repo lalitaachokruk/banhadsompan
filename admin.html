@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ระบบจัดการแผนที่ 3D - โรงเรียนบ้านหาดส้มแป้น</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #991b1b;
+      --primary-dark: #7f1d1d;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Kanit', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* หน้า Login */
+    #login-screen {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: linear-gradient(135deg, #7f1d1d 0%, #0f172a 100%);
+    }
+    .login-card {
+      background: #fff;
+      width: 100%;
+      max-width: 380px;
+      border-radius: 20px;
+      padding: 32px 26px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+      text-align: center;
+    }
+    .login-badge {
+      display: inline-block;
+      background: #fee2e2;
+      color: var(--primary);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+    .login-card h1 { font-size: 20px; font-weight: 600; }
+    .login-card p { font-size: 13px; color: var(--muted); margin: 4px 0 22px; }
+
+    /* แถบด้านบน */
+    #admin-app { display: none; }
+    .topbar {
+      background: var(--primary);
+      color: #fff;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.12);
+    }
+    .topbar h2 { font-size: 17px; font-weight: 600; }
+    .topbar small { font-size: 12px; opacity: 0.88; display: block; font-weight: 300; }
+    .topbar-actions { display: flex; gap: 8px; }
+
+    .container {
+      max-width: 1100px;
+      margin: 20px auto;
+      padding: 0 16px 40px;
+    }
+
+    /* แท็บเมนู */
+    .tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+    .tab-btn {
+      font-family: 'Kanit', sans-serif;
+      font-size: 14px;
+      font-weight: 500;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--muted);
+      padding: 10px 16px;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+      box-shadow: 0 4px 12px rgba(153, 27, 27, 0.25);
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* การ์ดและฟอร์ม */
+    .card {
+      background: var(--card);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+      margin-bottom: 16px;
+      border: 1px solid var(--border);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .card-header h3 { font-size: 16px; font-weight: 600; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+    }
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field label { font-size: 13px; font-weight: 500; color: #334155; }
+    .field input, .field select, .field textarea {
+      font-family: 'Kanit', sans-serif;
+      font-size: 14px;
+      padding: 9px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      outline: none;
+      background: #fff;
+    }
+    .field input:focus, .field select:focus, .field textarea:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(153, 27, 27, 0.12);
+    }
+    .field textarea { resize: vertical; min-height: 62px; }
+    .hint { font-size: 11.5px; color: var(--muted); }
+
+    /* การ์ดอาคารแต่ละหลัง */
+    .building-item {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
+      background: #f8fafc;
+    }
+    .building-item-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .building-id {
+      font-size: 12px;
+      background: #e2e8f0;
+      color: #334155;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-weight: 500;
+    }
+    .color-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .color-row input[type="color"] {
+      width: 42px;
+      height: 38px;
+      padding: 2px;
+      cursor: pointer;
+    }
+
+    /* กล่องสถิติ */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .stat-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      text-align: center;
+    }
+    .stat-box .num { font-size: 26px; font-weight: 600; color: var(--primary); }
+    .stat-box .lbl { font-size: 12.5px; color: var(--muted); }
+
+    /* ปุ่ม */
+    .btn {
+      font-family: 'Kanit', sans-serif;
+      font-size: 14px;
+      font-weight: 500;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 18px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      text-decoration: none;
+      transition: background 0.2s, transform 0.1s;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-light { background: rgba(255,255,255,0.18); color: #fff; }
+    .btn-light:hover { background: rgba(255,255,255,0.28); }
+    .btn-outline { background: #fff; color: var(--text); border: 1px solid #cbd5e1; }
+    .btn-full { width: 100%; }
+
+    /* Toast แจ้งเตือน */
+    #toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 999;
+      background: #0f172a;
+      color: #fff;
+      padding: 12px 18px;
+      border-radius: 12px;
+      font-size: 13.5px;
+      box-shadow: 0 10px 28px rgba(0,0,0,0.25);
+      transform: translateY(120px);
+      opacity: 0;
+      transition: all 0.28s ease;
+    }
+    #toast.show { transform: translateY(0); opacity: 1; }
+    #toast.ok { background: #065f46; }
+    #toast.err { background: #991b1b; }
+  </style>
+</head>
+<body>
+
+<!-- หน้าจอล็อกอินแอดมิน -->
+<div id="login-screen">
+  <div class="login-card">
+    <div class="login-badge">⚙️ ผู้ดูแลระบบ</div>
+    <h1>จัดการแผนที่โรงเรียน 3D</h1>
+    <p>โรงเรียนบ้านหาดส้มแป้น (สพป.ชุมพร เขต 1)</p>
+    <div class="field" style="text-align:left; margin-bottom:16px;">
+      <label>รหัสผ่านแอดมิน</label>
+      <input type="password" id="login-pass" placeholder="กรอกรหัสผ่าน (เริ่มต้น: admin1234)" />
+    </div>
+    <button class="btn btn-primary btn-full" id="btn-login">เข้าสู่ระบบจัดการ</button>
+    <p id="login-err" style="color:#dc2626; margin-top:12px; margin-bottom:0; font-size:13px;"></p>
+  </div>
+</div>
+
+<!-- หน้าแดชบอร์ดแอดมิน -->
+<div id="admin-app">
+  <header class="topbar">
+    <div>
+      <h2>⚙️ ระบบจัดการแผนที่โรงเรียน 3D</h2>
+      <small>โรงเรียนบ้านหาดส้มแป้น • เชื่อมต่อ Google Apps Script</small>
+    </div>
+    <div class="topbar-actions">
+      <a href="./index.html" target="_blank" class="btn btn-light">🗺️ เปิดดูแผนที่จริง</a>
+      <button class="btn btn-light" id="btn-logout">ออกจากระบบ</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="tab-buildings">🏢 อาคารและลิงก์ (10 จุด)</button>
+      <button class="tab-btn" data-tab="tab-config">⚙️ ตั้งค่าทั่วไป / อากาศ / ตัวละคร</button>
+      <button class="tab-btn" data-tab="tab-stats">📊 สถิติผู้เข้าชม</button>
+      <button class="tab-btn" data-tab="tab-security">🔒 เปลี่ยนรหัสผ่าน</button>
+    </div>
+
+    <!-- แท็บ 1: จัดการอาคารและลิงก์ -->
+    <section id="tab-buildings" class="tab-panel active">
+      <div class="card">
+        <div class="card-header">
+          <h3>จัดการป้ายชื่อ คำอธิบาย และลิงก์แต่ละอาคาร</h3>
+          <button class="btn btn-primary" id="btn-save-buildings">💾 บันทึกอาคารทั้งหมด</button>
+        </div>
+        <div id="buildings-list"></div>
+        <div style="text-align:right; margin-top:12px;">
+          <button class="btn btn-primary" id="btn-save-buildings-bottom">💾 บันทึกอาคารทั้งหมด</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- แท็บ 2: ตั้งค่าระบบทั้งหมด -->
+    <section id="tab-config" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <h3>ตั้งค่าข้อมูลโรงเรียนและพฤติกรรมแผนที่</h3>
+          <button class="btn btn-primary" id="btn-save-config">💾 บันทึกการตั้งค่า</button>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label>ชื่อโรงเรียน (หัวข้อหลักซ้ายบน)</label>
+            <input type="text" id="cfg-schoolName" />
+          </div>
+          <div class="field">
+            <label>ชื่อสังกัด (บรรทัดรอง)</label>
+            <input type="text" id="cfg-orgName" />
+          </div>
+          <div class="field">
+            <label>ข้อความย่อสังกัด (ข้างป้ายแผนที่)</label>
+            <input type="text" id="cfg-areaMini" />
+          </div>
+          <div class="field">
+            <label>ป้ายแบดจ์มุมซ้ายบน</label>
+            <input type="text" id="cfg-badgeText" />
+          </div>
+          <div class="field">
+            <label>รูปแบบการคลิกที่อาคาร</label>
+            <select id="cfg-directClickOpen">
+              <option value="false">คลิก 1 ครั้งโชว์การ์ดรายละเอียด / ดับเบิลคลิกเปิดหน้าทันที</option>
+              <option value="true">คลิก 1 ครั้งเปิดหน้าเว็บทันที</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>วิธีเปิดลิงก์ (เมื่อฝังใน iframe)</label>
+            <select id="cfg-linkTarget">
+              <option value="_blank">เปิดแท็บใหม่ (_blank)</option>
+              <option value="_top">เปลี่ยนหน้าเว็บหลักของโรงเรียน (_top)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>หมุนแผนที่อัตโนมัติทันทีเมื่อเปิดหน้า</label>
+            <select id="cfg-autoRotateDefault">
+              <option value="false">ปิด (ให้ผู้ชมกดเปิดเอง)</option>
+              <option value="true">เปิดหมุนชมรอบโรงเรียนอัตโนมัติ</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h3>ตั้งค่าตัวละครเดินชมรอบโรงเรียน</h3>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label>แสดงตัวละครเดินรอบโรงเรียน</label>
+            <select id="cfg-showAvatar">
+              <option value="true">แสดง</option>
+              <option value="false">ซ่อน</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>ข้อความบนป้ายสีส้มเหนือตัวละคร</label>
+            <input type="text" id="cfg-avatarLabel" placeholder="คุณ" />
+          </div>
+          <div class="field">
+            <label>ความเร็วการเดิน (แนะนำ 0.015 - 0.035)</label>
+            <input type="number" step="0.002" min="0.005" max="0.08" id="cfg-avatarSpeed" />
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h3>ตั้งค่าสภาพอากาศและเวลา (ค่าเริ่มต้นอิงตามจริง 100%)</h3>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label>โหมดเวลาเริ่มต้น</label>
+            <select id="cfg-timeModeDefault">
+              <option value="auto">อัตโนมัติตามเวลาจริง (กลางวัน/ยามเย็น/กลางคืน)</option>
+              <option value="day">บังคับกลางวัน</option>
+              <option value="sunset">บังคับยามเย็น</option>
+              <option value="night">บังคับกลางคืน</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>โหมดสภาพอากาศเริ่มต้น</label>
+            <select id="cfg-weatherModeDefault">
+              <option value="real">อิงสภาพอากาศจริงจาก Open-Meteo (ฝนตกหน้าเว็บตกด้วย)</option>
+              <option value="clear">จำลอง: ท้องฟ้าแจ่มใส</option>
+              <option value="cloudy">จำลอง: เมฆมาก</option>
+              <option value="rain">จำลอง: ฝนตก</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>ปุ่มสลับเวลา/จำลองอากาศหน้าเว็บหลัก</label>
+            <select id="cfg-showTestButtons">
+              <option value="false">ซ่อนปุ่มจำลอง (ให้หน้าเว็บแสดงเวลาและอากาศจริงเท่านั้น)</option>
+              <option value="true">แสดงปุ่มให้ผู้ชมกดสลับดูกลางวัน/กลางคืน/ฝนตกได้</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>พิกัดละติจูด (Latitude)</label>
+            <input type="text" id="cfg-weatherLat" />
+            <span class="hint">ต.ท่าข้าม อ.ท่าแซะ = 10.665</span>
+          </div>
+          <div class="field">
+            <label>พิกัดลองจิจูด (Longitude)</label>
+            <input type="text" id="cfg-weatherLon" />
+            <span class="hint">ต.ท่าข้าม อ.ท่าแซะ = 99.180</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- แท็บ 3: สถิติผู้เข้าชม -->
+    <section id="tab-stats" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <h3>ภาพรวมและแก้ไขตัวเลขสถิติผู้เข้าชม</h3>
+          <button class="btn btn-primary" id="btn-save-stats">💾 บันทึกตัวเลขสถิติ</button>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div class="num" id="st-online">1</div>
+            <div class="lbl">🟢 กำลังชมขณะนี้</div>
+          </div>
+          <div class="stat-box">
+            <div class="num" id="st-today-view">0</div>
+            <div class="lbl">ผู้เข้าชมวันนี้</div>
+          </div>
+          <div class="stat-box">
+            <div class="num" id="st-month-view">0</div>
+            <div class="lbl">ผู้เข้าชมเดือนนี้</div>
+          </div>
+          <div class="stat-box">
+            <div class="num" id="st-total-view">0</div>
+            <div class="lbl">ผู้เข้าชมทั้งหมด</div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label>แก้ไขยอด "วันนี้"</label>
+            <input type="number" min="0" id="st-today" />
+          </div>
+          <div class="field">
+            <label>แก้ไขยอด "เดือนนี้"</label>
+            <input type="number" min="0" id="st-month" />
+          </div>
+          <div class="field">
+            <label>แก้ไขยอด "ทั้งหมด"</label>
+            <input type="number" min="0" id="st-total" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- แท็บ 4: เปลี่ยนรหัสผ่าน -->
+    <section id="tab-security" class="tab-panel">
+      <div class="card" style="max-width:460px;">
+        <div class="card-header">
+          <h3>เปลี่ยนรหัสผ่านเข้าหน้าแอดมิน</h3>
+        </div>
+        <div class="field" style="margin-bottom:12px;">
+          <label>รหัสผ่านใหม่ (อย่างน้อย 4 ตัวอักษร)</label>
+          <input type="password" id="sec-newpass" placeholder="กรอกรหัสผ่านใหม่" />
+        </div>
+        <div class="field" style="margin-bottom:16px;">
+          <label>ยืนยันรหัสผ่านใหม่</label>
+          <input type="password" id="sec-confirmpass" placeholder="กรอกรหัสผ่านใหม่อีกครั้ง" />
+        </div>
+        <button class="btn btn-primary" id="btn-change-pass">🔒 บันทึกรหัสผ่านใหม่</button>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ========== วางลิงก์ Web App URL (ลงท้ายด้วย /exec) จาก Google Apps Script ตรงนี้ ==========
+const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbzcF2g13JqLmZvGOsOGkrQB-bkc-zJnWpWp0udGdw0H4hLZFgPgiPGCEqMiCMbZXHWw/exec';
+
+let currentPassword = '';
+let stateBuildings = [];
+
+const toastEl = document.getElementById('toast');
+function showToast(msg, type = 'ok') {
+  toastEl.textContent = msg;
+  toastEl.className = `show ${type}`;
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => toastEl.className = '', 3000);
+}
+
+// ใช้ text/plain เพื่อไม่ให้ติด CORS Preflight บน Google Apps Script
+async function callGasPost(payload) {
+  if (!GAS_API_URL || GAS_API_URL.includes('วางลิงก์')) {
+    throw new Error('กรุณานำลิงก์ Web App URL จาก Google Apps Script มาใส่ในตัวแปร GAS_API_URL ก่อนค่ะ');
+  }
+  const res = await fetch(GAS_API_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(payload)
+  });
+  return await res.json();
+}
+
+/* ==================== เข้าสู่ระบบ ==================== */
+async function doLogin() {
+  const pass = document.getElementById('login-pass').value.trim();
+  const errEl = document.getElementById('login-err');
+  const btn = document.getElementById('btn-login');
+  if (!pass) { errEl.textContent = 'กรุณากรอกรหัสผ่าน'; return; }
+
+  errEl.textContent = '';
+  btn.disabled = true;
+  btn.textContent = 'กำลังตรวจสอบ...';
+
+  try {
+    const data = await callGasPost({ action: 'login', password: pass });
+    if (!data.ok) {
+      errEl.textContent = data.error || 'รหัสผ่านไม่ถูกต้อง';
+    } else {
+      currentPassword = pass;
+      document.getElementById('login-screen').style.display = 'none';
+      document.getElementById('admin-app').style.display = 'block';
+      renderAllData(data);
+      showToast('เข้าสู่ระบบสำเร็จ', 'ok');
+    }
+  } catch (err) {
+    errEl.textContent = err.message;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'เข้าสู่ระบบจัดการ';
+  }
+}
+
+document.getElementById('btn-login').addEventListener('click', doLogin);
+document.getElementById('login-pass').addEventListener('keydown', e => {
+  if (e.key === 'Enter') doLogin();
+});
+document.getElementById('btn-logout').addEventListener('click', () => {
+  currentPassword = '';
+  document.getElementById('login-pass').value = '';
+  document.getElementById('admin-app').style.display = 'none';
+  document.getElementById('login-screen').style.display = 'flex';
+});
+
+/* ==================== แท็บเมนู ==================== */
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById(btn.dataset.tab).classList.add('active');
+  });
+});
+
+/* ==================== แสดงข้อมูลทั้งหมดลงฟอร์ม ==================== */
+function renderAllData(data) {
+  stateBuildings = data.buildings || [];
+  renderBuildingsForm();
+
+  const c = data.config || {};
+  const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v ?? ''; };
+  setVal('cfg-schoolName', c.schoolName);
+  setVal('cfg-orgName', c.orgName);
+  setVal('cfg-areaMini', c.areaMini);
+  setVal('cfg-badgeText', c.badgeText);
+  setVal('cfg-directClickOpen', c.directClickOpen || 'false');
+  setVal('cfg-linkTarget', c.linkTarget || '_blank');
+  setVal('cfg-autoRotateDefault', c.autoRotateDefault || 'false');
+  setVal('cfg-showAvatar', c.showAvatar || 'true');
+  setVal('cfg-avatarLabel', c.avatarLabel || 'คุณ');
+  setVal('cfg-avatarSpeed', c.avatarSpeed || '0.022');
+  setVal('cfg-timeModeDefault', c.timeModeDefault || 'auto');
+  setVal('cfg-weatherModeDefault', c.weatherModeDefault || 'real');
+  setVal('cfg-showTestButtons', c.showTestButtons || 'false');
+  setVal('cfg-weatherLat', c.weatherLat || '10.665');
+  setVal('cfg-weatherLon', c.weatherLon || '99.180');
+
+  const st = data.stats || {};
+  document.getElementById('st-online').textContent = st.online ?? 1;
+  document.getElementById('st-today-view').textContent = Number(st.today || 0).toLocaleString();
+  document.getElementById('st-month-view').textContent = Number(st.month || 0).toLocaleString();
+  document.getElementById('st-total-view').textContent = Number(st.total || 0).toLocaleString();
+  setVal('st-today', st.today ?? 0);
+  setVal('st-month', st.month ?? 0);
+  setVal('st-total', st.total ?? 0);
+}
+
+function renderBuildingsForm() {
+  const wrap = document.getElementById('buildings-list');
+  wrap.innerHTML = '';
+  stateBuildings.forEach((b, idx) => {
+    const div = document.createElement('div');
+    div.className = 'building-item';
+    div.innerHTML = `
+      <div class="building-item-head">
+        <strong>${idx + 1}. ${escapeHtml(b.buildingName)}</strong>
+        <span class="building-id">ID: ${escapeHtml(b.id)}</span>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label>ชื่ออาคาร (แสดงในการ์ด)</label>
+          <input type="text" data-idx="${idx}" data-key="buildingName" value="${escapeAttr(b.buildingName)}" />
+        </div>
+        <div class="field">
+          <label>ข้อความบนป้ายลอย (เมนู)</label>
+          <input type="text" data-idx="${idx}" data-key="label" value="${escapeAttr(b.label)}" />
+        </div>
+        <div class="field">
+          <label>ลิงก์ปลายทาง (URL)</label>
+          <input type="url" data-idx="${idx}" data-key="url" value="${escapeAttr(b.url)}" placeholder="https://..." />
+        </div>
+        <div class="field">
+          <label>สีจุดบนป้าย & การแสดงป้าย</label>
+          <div class="color-row">
+            <input type="color" data-idx="${idx}" data-key="dotColor" value="${escapeAttr(b.dotColor || '#ef4444')}" />
+            <select data-idx="${idx}" data-key="hideLabel" style="flex:1;">
+              <option value="false" ${!b.hideLabel ? 'selected' : ''}>แสดงป้ายลอย</option>
+              <option value="true" ${b.hideLabel ? 'selected' : ''}>ซ่อนป้ายลอย (คลิกตัวอาคารได้)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="field" style="margin-top:10px;">
+        <label>คำอธิบายเมื่อคลิกอาคาร</label>
+        <textarea data-idx="${idx}" data-key="desc">${escapeHtml(b.desc)}</textarea>
+      </div>
+    `;
+    wrap.appendChild(div);
+  });
+}
+
+function escapeHtml(s) {
+  return String(s || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+function escapeAttr(s) { return escapeHtml(s); }
+
+/* ==================== บันทึกอาคารทั้งหมด ==================== */
+async function saveBuildings() {
+  document.querySelectorAll('#buildings-list [data-idx]').forEach(el => {
+    const idx = Number(el.dataset.idx);
+    const key = el.dataset.key;
+    if (key === 'hideLabel') stateBuildings[idx][key] = el.value === 'true';
+    else stateBuildings[idx][key] = el.value.trim();
+  });
+  try {
+    showToast('กำลังบันทึกข้อมูลอาคาร...', 'ok');
+    const res = await callGasPost({ action: 'saveBuildings', password: currentPassword, buildings: stateBuildings });
+    if (res.ok) showToast(res.message, 'ok');
+    else showToast(res.error || 'บันทึกไม่สำเร็จ', 'err');
+  } catch (e) { showToast(e.message, 'err'); }
+}
+document.getElementById('btn-save-buildings').addEventListener('click', saveBuildings);
+document.getElementById('btn-save-buildings-bottom').addEventListener('click', saveBuildings);
+
+/* ==================== บันทึกตั้งค่าทั่วไป ==================== */
+document.getElementById('btn-save-config').addEventListener('click', async () => {
+  const keys = [
+    'schoolName','orgName','areaMini','badgeText','directClickOpen','linkTarget',
+    'autoRotateDefault','showAvatar','avatarLabel','avatarSpeed',
+    'timeModeDefault','weatherModeDefault','showTestButtons','weatherLat','weatherLon'
+  ];
+  const config = {};
+  keys.forEach(k => config[k] = document.getElementById('cfg-' + k).value.trim());
+
+  try {
+    showToast('กำลังบันทึกการตั้งค่า...', 'ok');
+    const res = await callGasPost({ action: 'saveConfig', password: currentPassword, config });
+    if (res.ok) showToast(res.message, 'ok');
+    else showToast(res.error || 'บันทึกไม่สำเร็จ', 'err');
+  } catch (e) { showToast(e.message, 'err'); }
+});
+
+/* ==================== บันทึกสถิติผู้เข้าชม ==================== */
+document.getElementById('btn-save-stats').addEventListener('click', async () => {
+  const stats = {
+    today: Number(document.getElementById('st-today').value || 0),
+    month: Number(document.getElementById('st-month').value || 0),
+    total: Number(document.getElementById('st-total').value || 0)
+  };
+  try {
+    showToast('กำลังอัปเดตตัวเลขสถิติ...', 'ok');
+    const res = await callGasPost({ action: 'saveStats', password: currentPassword, stats });
+    if (res.ok) {
+      document.getElementById('st-today-view').textContent = stats.today.toLocaleString();
+      document.getElementById('st-month-view').textContent = stats.month.toLocaleString();
+      document.getElementById('st-total-view').textContent = stats.total.toLocaleString();
+      showToast(res.message, 'ok');
+    } else showToast(res.error || 'บันทึกไม่สำเร็จ', 'err');
+  } catch (e) { showToast(e.message, 'err'); }
+});
+
+/* ==================== เปลี่ยนรหัสผ่านแอดมิน ==================== */
+document.getElementById('btn-change-pass').addEventListener('click', async () => {
+  const np = document.getElementById('sec-newpass').value.trim();
+  const cp = document.getElementById('sec-confirmpass').value.trim();
+  if (np.length < 4) return showToast('รหัสผ่านใหม่ต้องมีอย่างน้อย 4 ตัวอักษร', 'err');
+  if (np !== cp) return showToast('รหัสผ่านยืนยันไม่ตรงกัน', 'err');
+
+  try {
+    const res = await callGasPost({ action: 'changePassword', password: currentPassword, newPassword: np });
+    if (res.ok) {
+      currentPassword = np;
+      document.getElementById('sec-newpass').value = '';
+      document.getElementById('sec-confirmpass').value = '';
+      showToast(res.message, 'ok');
+    } else showToast(res.error || 'เปลี่ยนรหัสผ่านไม่สำเร็จ', 'err');
+  } catch (e) { showToast(e.message, 'err'); }
+});
+</script>
+</body>
+</html>
